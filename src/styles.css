@@ -1785,3 +1785,289 @@ textarea.notes {
   background: var(--success-soft);
   border-color: var(--success);
 }
+
+
+/* =========================================
+   PROJECTS — MOBILE RESPONSIVE
+========================================= */
+
+/* Desktop */
+.projects-desktop {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.projects-mobile {
+  display: none;
+}
+
+.projects-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.projects-toolbar input {
+  width: 240px;
+}
+
+/* Mobile */
+@media (max-width: 760px) {
+  .projects-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .projects-header h2 {
+    margin-bottom: 3px;
+  }
+
+  .projects-toolbar {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+  }
+
+  .projects-toolbar input,
+  .projects-toolbar button {
+    width: 100%;
+    min-height: 43px;
+  }
+
+  .projects-desktop {
+    display: none;
+  }
+
+  .projects-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .project-mobile-card {
+    width: 100%;
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+
+  .project-mobile-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .project-mobile-name {
+    display: block;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .project-mobile-top .badge {
+    flex-shrink: 0;
+  }
+
+  .project-mobile-details,
+  .project-mobile-finances {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 12px 0;
+  }
+
+  .project-mobile-details > div,
+  .project-mobile-finances > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .project-mobile-details span,
+  .project-mobile-finances span {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .project-mobile-details b,
+  .project-mobile-finances b {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .project-mobile-finances {
+    border-top: 1px solid var(--border);
+  }
+
+  .project-mobile-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  .project-mobile-actions button {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 20px;
+  }
+}
+
+
+/* =========================================
+   ENGINEERS & EMPLOYEES — MOBILE
+========================================= */
+
+.contacts-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.contacts-desktop {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.contacts-mobile {
+  display: none;
+}
+
+.contact-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.contact-card-actions button {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .contacts-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .contacts-header button {
+    width: 100%;
+    min-height: 43px;
+  }
+
+  .contacts-desktop {
+    display: none;
+  }
+
+  .contacts-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .contact-mobile-card {
+    width: 100%;
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+
+  .contact-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .contact-card-top > b {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+
+  .contact-card-top .badge {
+    flex-shrink: 0;
+  }
+
+  .contact-card-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+    padding: 13px 0;
+  }
+
+  .contact-card-info > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .contact-card-info span {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .contact-card-info b,
+  .contact-card-info a {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .contact-card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 11px;
+    border-top: 1px solid var(--border);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  .contact-card-actions button {
+    min-height: 34px;
+    padding: 5px 9px;
+  }
+
+  .contacts-page .row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .contacts-page .row label {
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .contacts-page .row input,
+  .contacts-page .row select,
+  .contacts-page .row textarea {
+    width: 100%;
+  }
+}

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import Form from "./components/common/Form";
 import Modal from "./components/common/Modal";
@@ -73,8 +72,7 @@ function ProjectPage({ p, db, api, back, company }) {
 
   const [activePlanId, setActivePlanId] = useState("plan-1");
 
-  const activePlan =
-    plans.find((plan) => plan.id === activePlanId) || plans[0];
+  const activePlan = plans.find((plan) => plan.id === activePlanId) || plans[0];
 
   const updateActivePlan = (changes) => {
     setPlans((current) =>
@@ -231,9 +229,7 @@ function ProjectPage({ p, db, api, back, company }) {
         </div>
         <div>
           <span>Υπόλοιπο</span>
-          <b className={total - paid > 0 ? "owe" : ""}>
-            {eur(total - paid)}
-          </b>
+          <b className={total - paid > 0 ? "owe" : ""}>{eur(total - paid)}</b>
         </div>
       </div>
 
@@ -487,21 +483,30 @@ function Projects({ db, api, open }) {
       .includes(q.toLowerCase()),
   );
 
+  const projectData = (p) => {
+    const total = cost(db, p.id);
+    const paid = sum(
+      db.payments.filter((x) => x.project_id === p.id && x.kind === "client"),
+      "amount",
+    );
+
+    return { total, balance: total - paid };
+  };
+
   return (
-    <div>
-      <div className="head">
+    <div className="projects-page">
+      <div className="head projects-header">
         <div>
           <h2>Έργα</h2>
           <span className="sub">{db.projects.length} συνολικά</span>
         </div>
 
-        <div className="bar">
+        <div className="bar projects-toolbar">
           <input
-            placeholder="Αναζήτηση…"
+            placeholder="Αναζήτηση έργου…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-
           <button onClick={() => setShow(true)}>+ Νέο έργο</button>
         </div>
       </div>
@@ -524,74 +529,127 @@ function Projects({ db, api, open }) {
             ]}
             onSubmit={async (r) => {
               const ok = await api.add("projects", r);
-
-              if (ok !== false) {
-                setShow(false);
-              }
-
+              if (ok !== false) setShow(false);
               return ok;
             }}
           />
         </Modal>
       )}
 
-      <Tbl
-        head={[
-          "Έργο",
-          "Πελάτης",
-          "Μηχανικός",
-          "Κατάσταση",
-          "€Κόστος",
-          "€Υπόλοιπο",
-          "",
-        ]}
-        rows={list.map((p) => {
-          const c = cost(db, p.id);
+      {/* Προβολή υπολογιστή */}
+      <div className="projects-desktop">
+        <Tbl
+          head={[
+            "Έργο",
+            "Πελάτης",
+            "Μηχανικός",
+            "Κατάσταση",
+            "€Κόστος",
+            "€Υπόλοιπο",
+            "",
+          ]}
+          rows={list.map((p) => {
+            const { total, balance } = projectData(p);
 
-          const paid = sum(
-            db.payments.filter(
-              (x) => x.project_id === p.id && x.kind === "client",
-            ),
-            "amount",
-          );
+            return (
+              <tr key={p.id} className="click" onClick={() => open(p.id)}>
+                <td>
+                  <b>{p.name}</b>
+                  <div className="sub">{p.location}</div>
+                </td>
+                <td>{nm(db.clients, p.client_id)}</td>
+                <td>{nm(db.engineers, p.engineer_id)}</td>
+                <td>
+                  <span className={"badge " + badge(p.status)}>
+                    {p.status || "Σε εξέλιξη"}
+                  </span>
+                </td>
+                <td className="n">{eur(total)}</td>
+                <td className={"n " + (balance > 0 ? "owe" : "")}>
+                  {eur(balance)}
+                </td>
+                <td>
+                  <button
+                    className="danger"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      api.del("projects", p.id);
+                    }}
+                  >
+                    ×
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        />
+      </div>
+
+      {/* Προβολή κινητού */}
+      <div className="projects-mobile">
+        {list.map((p) => {
+          const { total, balance } = projectData(p);
 
           return (
-            <tr key={p.id} className="click" onClick={() => open(p.id)}>
-              <td>
-                <b>{p.name}</b>
-                <div className="sub">{p.location}</div>
-              </td>
-
-              <td>{nm(db.clients, p.client_id)}</td>
-              <td>{nm(db.engineers, p.engineer_id)}</td>
-
-              <td>
+            <div
+              key={p.id}
+              className="project-mobile-card"
+              onClick={() => open(p.id)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") open(p.id);
+              }}
+            >
+              <div className="project-mobile-top">
+                <div>
+                  <b className="project-mobile-name">{p.name}</b>
+                  <div className="sub">{p.location || "Χωρίς τοποθεσία"}</div>
+                </div>
                 <span className={"badge " + badge(p.status)}>
                   {p.status || "Σε εξέλιξη"}
                 </span>
-              </td>
+              </div>
 
-              <td className="n">{eur(c)}</td>
+              <div className="project-mobile-details">
+                <div>
+                  <span>Πελάτης</span>
+                  <b>{nm(db.clients, p.client_id)}</b>
+                </div>
+                <div>
+                  <span>Μηχανικός</span>
+                  <b>{nm(db.engineers, p.engineer_id)}</b>
+                </div>
+              </div>
 
-              <td className={"n " + (c - paid > 0 ? "owe" : "")}>
-                {eur(c - paid)}
-              </td>
+              <div className="project-mobile-finances">
+                <div>
+                  <span>Κόστος</span>
+                  <b>{eur(total)}</b>
+                </div>
+                <div>
+                  <span>Υπόλοιπο</span>
+                  <b className={balance > 0 ? "owe" : ""}>{eur(balance)}</b>
+                </div>
+              </div>
 
-              <td>
+              <div className="project-mobile-actions">
+                <span>Προβολή έργου →</span>
                 <button
                   className="danger"
                   onClick={(e) => {
                     e.stopPropagation();
                     api.del("projects", p.id);
                   }}
+                  aria-label="Διαγραφή έργου"
                 >
                   ×
                 </button>
-              </td>
-            </tr>
+              </div>
+            </div>
           );
         })}
-      />
+      </div>
 
       {!list.length && (
         <p className="sub">
@@ -604,11 +662,11 @@ function Projects({ db, api, open }) {
 
 /* ---------- Μηχανικοί και υπάλληλοι ---------- */
 
+
 function ContactsFallback({ kind, db, api, onOpen }) {
   const isEmployee = kind === "employees";
   const table = isEmployee ? "employees" : "engineers";
   const title = isEmployee ? "Υπάλληλοι" : "Μηχανικοί";
-
   const people = isEmployee ? db.employees || [] : db.engineers;
 
   const [editing, setEditing] = useState(null);
@@ -642,10 +700,7 @@ function ContactsFallback({ kind, db, api, onOpen }) {
                   emergency_phone: "",
                   active: true,
                 }
-              : {
-                  specialty: "",
-                  tax_id: "",
-                }),
+              : { specialty: "", tax_id: "" }),
           },
     );
   };
@@ -671,14 +726,102 @@ function ContactsFallback({ kind, db, api, onOpen }) {
         ? await api.add(table, data)
         : await api.upd(table, editing, data);
 
-    if (result !== false) {
-      setEditing(null);
-    }
+    if (result !== false) setEditing(null);
   };
 
+  const contactActions = (person) => (
+    <div className="contact-card-actions">
+      <button
+        className="ghost"
+        onClick={(e) => {
+          e.stopPropagation();
+          openEdit(person);
+        }}
+      >
+        Επεξεργασία
+      </button>
+      <button
+        className="danger"
+        onClick={(e) => {
+          e.stopPropagation();
+          api.del(table, person.id);
+        }}
+      >
+        ×
+      </button>
+    </div>
+  );
+
+  const personCard = (person) => (
+    <div
+      key={person.id}
+      className="contact-mobile-card"
+      onClick={() => onOpen(person.id)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") onOpen(person.id);
+      }}
+    >
+      <div className="contact-card-top">
+        <b>{person.name}</b>
+        {isEmployee && (
+          <span className={"badge " + (person.active === false ? "danger" : "ok")}>
+            {person.active === false ? "Ανενεργός/ή" : "Ενεργός/ή"}
+          </span>
+        )}
+      </div>
+
+      <div className="contact-card-info">
+        <div>
+          <span>Τηλέφωνο</span>
+          {person.phone ? (
+            <a
+              href={`tel:${person.phone}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {person.phone}
+            </a>
+          ) : (
+            <b>—</b>
+          )}
+        </div>
+
+        <div>
+          <span>Email</span>
+          {person.email ? (
+            <a
+              href={`mailto:${person.email}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {person.email}
+            </a>
+          ) : (
+            <b>—</b>
+          )}
+        </div>
+
+        <div>
+          <span>{isEmployee ? "Θέση" : "Ειδικότητα"}</span>
+          <b>{isEmployee ? person.job_title || "—" : person.specialty || "—"}</b>
+        </div>
+
+        <div>
+          <span>Συνολικές πληρωμές</span>
+          <b>{eur(paidFor(person))}</b>
+        </div>
+      </div>
+
+      <div className="contact-card-bottom">
+        <span>Προβολή στοιχείων →</span>
+        {contactActions(person)}
+      </div>
+    </div>
+  );
+
   return (
-    <div>
-      <div className="head">
+    <div className="contacts-page">
+      <div className="head contacts-header">
         <div>
           <h2>{title}</h2>
           <span className="sub">{people.length} συνολικά</span>
@@ -699,205 +842,57 @@ function ContactsFallback({ kind, db, api, onOpen }) {
           <form className="row" onSubmit={save}>
             <label>
               Ονοματεπώνυμο *
-              <input
-                required
-                value={form.name || ""}
-                onChange={(e) =>
-                  setForm({ ...form, name: e.target.value })
-                }
-              />
+              <input required value={form.name || ""} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>
-
             <label>
               Τηλέφωνο
-              <input
-                value={form.phone || ""}
-                onChange={(e) =>
-                  setForm({ ...form, phone: e.target.value })
-                }
-              />
+              <input value={form.phone || ""} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             </label>
-
             <label>
               Email
-              <input
-                type="email"
-                value={form.email || ""}
-                onChange={(e) =>
-                  setForm({ ...form, email: e.target.value })
-                }
-              />
+              <input type="email" value={form.email || ""} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </label>
-
             <label>
               Διεύθυνση
-              <input
-                value={form.address || ""}
-                onChange={(e) =>
-                  setForm({ ...form, address: e.target.value })
-                }
-              />
+              <input value={form.address || ""} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </label>
-
             <label>
               ΑΦΜ
-              <input
-                value={form.tax_id || ""}
-                onChange={(e) =>
-                  setForm({ ...form, tax_id: e.target.value })
-                }
-              />
+              <input value={form.tax_id || ""} onChange={(e) => setForm({ ...form, tax_id: e.target.value })} />
             </label>
 
             {!isEmployee && (
               <label>
                 Ειδικότητα
-                <input
-                  value={form.specialty || ""}
-                  onChange={(e) =>
-                    setForm({ ...form, specialty: e.target.value })
-                  }
-                />
+                <input value={form.specialty || ""} onChange={(e) => setForm({ ...form, specialty: e.target.value })} />
               </label>
             )}
 
             {isEmployee && (
               <>
-                <label>
-                  Ημερομηνία γέννησης
-                  <input
-                    type="date"
-                    value={form.birth_date || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, birth_date: e.target.value })
-                    }
-                  />
-                </label>
-
-                <label>
-                  Ημερομηνία πρόσληψης
-                  <input
-                    type="date"
-                    value={form.hire_date || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, hire_date: e.target.value })
-                    }
-                  />
-                </label>
-
-                <label>
-                  Θέση εργασίας
-                  <input
-                    value={form.job_title || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, job_title: e.target.value })
-                    }
-                  />
-                </label>
-
-                <label>
-                  Τμήμα
-                  <input
-                    value={form.department || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, department: e.target.value })
-                    }
-                  />
-                </label>
-
+                <label>Ημερομηνία γέννησης<input type="date" value={form.birth_date || ""} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} /></label>
+                <label>Ημερομηνία πρόσληψης<input type="date" value={form.hire_date || ""} onChange={(e) => setForm({ ...form, hire_date: e.target.value })} /></label>
+                <label>Θέση εργασίας<input value={form.job_title || ""} onChange={(e) => setForm({ ...form, job_title: e.target.value })} /></label>
+                <label>Τμήμα<input value={form.department || ""} onChange={(e) => setForm({ ...form, department: e.target.value })} /></label>
                 <label>
                   Τύπος απασχόλησης
-                  <select
-                    value={form.employment_type || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, employment_type: e.target.value })
-                    }
-                  >
+                  <select value={form.employment_type || ""} onChange={(e) => setForm({ ...form, employment_type: e.target.value })}>
                     <option value="">—</option>
                     <option value="Πλήρης απασχόληση">Πλήρης απασχόληση</option>
                     <option value="Μερική απασχόληση">Μερική απασχόληση</option>
                     <option value="Σύμβαση">Σύμβαση</option>
-                    <option value="Εξωτερικός συνεργάτης">
-                      Εξωτερικός συνεργάτης
-                    </option>
+                    <option value="Εξωτερικός συνεργάτης">Εξωτερικός συνεργάτης</option>
                   </select>
                 </label>
-
-                <label>
-                  Μηνιαίος μισθός €
-                  <input
-                    type="number"
-                    step="any"
-                    value={form.salary ?? ""}
-                    onChange={(e) =>
-                      setForm({ ...form, salary: e.target.value })
-                    }
-                  />
-                </label>
-
-                <label>
-                  Ωρομίσθιο €
-                  <input
-                    type="number"
-                    step="any"
-                    value={form.hourly_rate ?? ""}
-                    onChange={(e) =>
-                      setForm({ ...form, hourly_rate: e.target.value })
-                    }
-                  />
-                </label>
-
-                <label>
-                  Τράπεζα
-                  <input
-                    value={form.bank_name || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, bank_name: e.target.value })
-                    }
-                  />
-                </label>
-
-                <label>
-                  IBAN
-                  <input
-                    value={form.iban || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, iban: e.target.value })
-                    }
-                  />
-                </label>
-
-                <label>
-                  Πρόσωπο έκτακτης ανάγκης
-                  <input
-                    value={form.emergency_contact || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, emergency_contact: e.target.value })
-                    }
-                  />
-                </label>
-
-                <label>
-                  Τηλέφωνο έκτακτης ανάγκης
-                  <input
-                    value={form.emergency_phone || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, emergency_phone: e.target.value })
-                    }
-                  />
-                </label>
-
+                <label>Μηνιαίος μισθός €<input type="number" step="any" value={form.salary ?? ""} onChange={(e) => setForm({ ...form, salary: e.target.value })} /></label>
+                <label>Ωρομίσθιο €<input type="number" step="any" value={form.hourly_rate ?? ""} onChange={(e) => setForm({ ...form, hourly_rate: e.target.value })} /></label>
+                <label>Τράπεζα<input value={form.bank_name || ""} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} /></label>
+                <label>IBAN<input value={form.iban || ""} onChange={(e) => setForm({ ...form, iban: e.target.value })} /></label>
+                <label>Πρόσωπο έκτακτης ανάγκης<input value={form.emergency_contact || ""} onChange={(e) => setForm({ ...form, emergency_contact: e.target.value })} /></label>
+                <label>Τηλέφωνο έκτακτης ανάγκης<input value={form.emergency_phone || ""} onChange={(e) => setForm({ ...form, emergency_phone: e.target.value })} /></label>
                 <label>
                   Κατάσταση
-                  <select
-                    value={form.active === false ? "false" : "true"}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        active: e.target.value === "true",
-                      })
-                    }
-                  >
+                  <select value={form.active === false ? "false" : "true"} onChange={(e) => setForm({ ...form, active: e.target.value === "true" })}>
                     <option value="true">Ενεργός/ή</option>
                     <option value="false">Ανενεργός/ή</option>
                   </select>
@@ -907,109 +902,50 @@ function ContactsFallback({ kind, db, api, onOpen }) {
 
             <label style={{ minWidth: "100%" }}>
               Παρατηρήσεις
-              <textarea
-                rows="3"
-                value={form.notes || ""}
-                onChange={(e) =>
-                  setForm({ ...form, notes: e.target.value })
-                }
-              />
+              <textarea rows="3" value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </label>
 
             <div className="client-actions" style={{ width: "100%" }}>
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => setEditing(null)}
-              >
-                Ακύρωση
-              </button>
-
+              <button type="button" className="ghost" onClick={() => setEditing(null)}>Ακύρωση</button>
               <button type="submit">Αποθήκευση</button>
             </div>
           </form>
         </Modal>
       )}
 
-      <Tbl
-        head={[
-          "Ονοματεπώνυμο",
-          "Τηλέφωνο",
-          "Email",
-          ...(isEmployee ? ["Θέση", "Κατάσταση"] : ["Ειδικότητα"]),
-          "€Πληρωμές",
-          "Ενέργειες",
-        ]}
-        rows={people.map((person) => (
-          <tr
-            key={person.id}
-            className="click"
-            onClick={() => onOpen(person.id)}
-          >
-            <td>
-              <b>{person.name}</b>
-            </td>
+      <div className="contacts-desktop">
+        <Tbl
+          head={[
+            "Ονοματεπώνυμο",
+            "Τηλέφωνο",
+            "Email",
+            ...(isEmployee ? ["Θέση", "Κατάσταση"] : ["Ειδικότητα"]),
+            "€Πληρωμές",
+            "Ενέργειες",
+          ]}
+          rows={people.map((person) => (
+            <tr key={person.id} className="click" onClick={() => onOpen(person.id)}>
+              <td><b>{person.name}</b></td>
+              <td>
+                {person.phone ? <a href={`tel:${person.phone}`} onClick={(e) => e.stopPropagation()}>{person.phone}</a> : "—"}
+              </td>
+              <td>
+                {person.email ? <a href={`mailto:${person.email}`} onClick={(e) => e.stopPropagation()}>{person.email}</a> : "—"}
+              </td>
+              <td>{isEmployee ? person.job_title || "—" : person.specialty || "—"}</td>
+              {isEmployee && <td>{person.active === false ? "Ανενεργός/ή" : "Ενεργός/ή"}</td>}
+              <td className="n">{eur(paidFor(person))}</td>
+              <td>{contactActions(person)}</td>
+            </tr>
+          ))}
+        />
+      </div>
 
-            <td>
-              {person.phone ? (
-                <a
-                  href={`tel:${person.phone}`}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {person.phone}
-                </a>
-              ) : (
-                "—"
-              )}
-            </td>
+      <div className="contacts-mobile">
+        {people.map(personCard)}
+      </div>
 
-            <td>
-              {person.email ? (
-                <a
-                  href={`mailto:${person.email}`}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {person.email}
-                </a>
-              ) : (
-                "—"
-              )}
-            </td>
-
-            <td>
-              {isEmployee ? person.job_title || "—" : person.specialty || "—"}
-            </td>
-
-            {isEmployee && (
-              <td>{person.active === false ? "Ανενεργός/ή" : "Ενεργός/ή"}</td>
-            )}
-
-            <td className="n">{eur(paidFor(person))}</td>
-
-            <td>
-              <button
-                className="ghost"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openEdit(person);
-                }}
-              >
-                Επεξεργασία
-              </button>
-
-              <button
-                className="danger"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  api.del(table, person.id);
-                }}
-              >
-                ×
-              </button>
-            </td>
-          </tr>
-        ))}
-      />
+      {!people.length && <p className="sub">Δεν υπάρχουν καταχωρήσεις ακόμη.</p>}
     </div>
   );
 }
@@ -1188,12 +1124,7 @@ function Main() {
       />
     );
   } else if (page === "settings") {
-    view = (
-      <CompanySettings
-        company={company}
-        saveCompany={saveCompany}
-      />
-    );
+    view = <CompanySettings company={company} saveCompany={saveCompany} />;
   }
 
   const noticeText = typeof notice === "string" ? notice : notice?.message;
@@ -1277,9 +1208,7 @@ function Main() {
             }
             aria-pressed={theme === "dark"}
           >
-            <span className="side-icon">
-              {theme === "dark" ? "☀️" : "🌙"}
-            </span>
+            <span className="side-icon">{theme === "dark" ? "☀️" : "🌙"}</span>
             <span className="side-link-text">
               {theme === "dark" ? "Φωτεινή εμφάνιση" : "Σκοτεινή εμφάνιση"}
             </span>
